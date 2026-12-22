@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.main import app
-from app.models.db import VideoLesson, VideoProgress
+from app.models.db import User, VideoLesson, VideoProgress
 from app.services import video_alignment
 
 ADMIN_PASSWORD = "test-admin-pass"
@@ -380,9 +380,12 @@ async def test_admin_upload_video_publish_unpublish_delete(
     assert r.status_code == 404
 
     # 删除课程连带删进度
+    owner = User(device_id="progress-owner")
+    db.add(owner)
+    await db.flush()
     db.add(
         VideoProgress(
-            user_id="u-none",
+            user_id=owner.id,
             lesson_id=lesson_id,
             turn_key="t1",
             mode="follow",
