@@ -6,8 +6,15 @@
 # （升级依赖 = 改 pyproject → uv lock → 重导出此文件，三个动作放同一次提交）
 FROM python:3.11-slim
 
-# curl 供 HEALTHCHECK 用（slim 基础镜像不带）；ffmpeg 供视频课自动对齐抽音轨用
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# 国内构建可传 APT_MIRROR=mirrors.cloud.tencent.com 加速 apt（默认官方源，海外开箱可用）。
+# curl 供 HEALTHCHECK 用（slim 基础镜像不带）；ffmpeg 供视频课自动对齐抽音轨用。
+ARG APT_MIRROR=deb.debian.org
+RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
+        find /etc/apt \( -name '*.sources' -o -name 'sources.list' \) -exec sed -i \
+            -e "s|deb.debian.org|${APT_MIRROR}|g" \
+            -e "s|security.debian.org|${APT_MIRROR}|g" {} + ; \
+    fi \
+    && apt-get update && apt-get install -y --no-install-recommends \
         curl \
         ffmpeg \
     && rm -rf /var/lib/apt/lists/*

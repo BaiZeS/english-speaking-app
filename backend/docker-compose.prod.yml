@@ -31,6 +31,8 @@ services:
       args:
         # 国内机器在 .env 填镜像站（本机现值=https://mirrors.cloud.tencent.com/pypi/simple/）
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        # 国内机器在 .env 填 APT_MIRROR=mirrors.cloud.tencent.com（默认官方 deb.debian.org）
+        APT_MIRROR: ${APT_MIRROR:-deb.debian.org}
     image: english-assistant-api:${RELEASE_TAG:-local}
     container_name: english-api-prod
     depends_on:
