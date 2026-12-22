@@ -6,6 +6,8 @@ import com.app.english.data.repository.EnglishRepository
 import com.app.english.data.repository.EnglishRepositoryImpl
 import com.app.english.data.repository.GenerateRepository
 import com.app.english.data.repository.GenerateRepositoryImpl
+import com.app.english.data.repository.VideoRepository
+import com.app.english.data.repository.VideoRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindGenerateRepository(impl: GenerateRepositoryImpl): GenerateRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindVideoRepository(impl: VideoRepositoryImpl): VideoRepository
 }

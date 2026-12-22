@@ -73,5 +73,10 @@ outputs/
 
 # 切换前冷备 dump（可能含业务数据，绝不入库）
 *.dump
+# v4 视频课原始样片与教材（大文件/版权素材，不入库；清洗产物在 backend/data/video_courses）
+/data/*
+!/data/clean/
+# 本地会话工作区暂存
+.dsh/
 # 改生产 .env 前的备份（含密钥，绝不入库；先例 .env.bak-v231-*）
 .env.bak-*

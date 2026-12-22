@@ -1,0 +1,72 @@
+{
+  "book": "nce1",
+  "lesson_no": 1,
+  "title_en": "Excuse me!",
+  "title_zh": "对不起！",
+  "roles": [
+    {
+      "key": "mr",
+      "name_en": "MR",
+      "name_zh": "先生"
+    },
+    {
+      "key": "lady",
+      "name_en": "LADY",
+      "name_zh": "女士"
+    }
+  ],
+  "turns": [
+    {
+      "key": "t1",
+      "role_key": "mr",
+      "text_en": "Excuse me!",
+      "text_zh": "打扰一下。",
+      "start_ms": 6860,
+      "end_ms": 7900
+    },
+    {
+      "key": "t2",
+      "role_key": "lady",
+      "text_en": "Yes?",
+      "text_zh": "什么事？",
+      "start_ms": 8800,
+      "end_ms": 9660
+    },
+    {
+      "key": "t3",
+      "role_key": "mr",
+      "text_en": "Is this your handbag?",
+      "text_zh": "这是您的手提包吗？",
+      "start_ms": 10630,
+      "end_ms": 12590
+    },
+    {
+      "key": "t4",
+      "role_key": "lady",
+      "text_en": "Pardon?",
+      "text_zh": "对不起，请再说一遍。",
+      "start_ms": 13490,
+      "end_ms": 14350
+    },
+    {
+      "key": "t5",
+      "role_key": "mr",
+      "text_en": "Is this your handbag?",
+      "text_zh": "这是您的手提包吗？",
+      "start_ms": 15710,
+      "end_ms": 18080
+    },
+    {
+      "key": "t6",
+      "role_key": "lady",
+      "text_en": "Yes, it is. Thank you very much.",
+      "text_zh": "是的，是我的。非常感谢！",
+      "start_ms": 19470,
+      "end_ms": 26420
+    }
+  ],
+  "mask": {
+    "top": 0.75,
+    "bottom": 1
+  }
+}

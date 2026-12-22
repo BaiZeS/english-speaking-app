@@ -33,6 +33,7 @@ class ApkDownloader @Inject constructor(
      * the app's internal `files/updates` dir. Re-downloading the same version
      * overwrites the prior file so failed attempts don't accumulate.
      */
+    @Suppress("CyclomaticComplexMethod", "MagicNumber")
     fun download(url: String, version: String): Flow<DownloadState> = flow {
         if (url.isBlank()) {
             emit(DownloadState.Failed("更新地址为空，请联系管理员配置 APP_APK_URL"))

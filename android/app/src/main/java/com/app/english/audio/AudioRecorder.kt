@@ -52,6 +52,7 @@ import timber.log.Timber
  * one screen's live take makes another's start fail fast with a clear error instead of
  * fighting over the mic.
  */
+@Suppress("TooManyFunctions") // 录音采集/停止/取消/电平/回声消除内聚在同一把锁下。
 class AudioRecorder(private val context: Context) {
 
     private enum class State { IDLE, RECORDING, FINISHED }
@@ -227,6 +228,7 @@ class AudioRecorder(private val context: Context) {
         orphan?.delete()
     }
 
+    @Suppress("NestedBlockDepth", "LoopWithTooManyJumpStatements")
     private suspend fun readLoop(
         rec: AudioRecord,
         take: RecordingSession,
@@ -397,6 +399,7 @@ class AudioRecorder(private val context: Context) {
         echoCanceler = null
     }
 
+    @Suppress("MagicNumber")
     private fun toByteArray(buffer: ShortArray, length: Int): ByteArray {
         val out = ByteArray(length * 2)
         for (i in 0 until length) {

@@ -28,6 +28,9 @@ object PulseMeterGeometry {
     /** 静音(level=0)时保留的细底, 让整组即使全静音也像"轨道"而不是空白。 */
     const val TROUGH_FRACTION: Float = 0.08f
 
+    /** 脉冲条最少 3 根, 否则没有中间高两端低的轮廓。 */
+    const val MIN_BAR_COUNT: Int = 3
+
     /** 低于此值按"无信号"处理: 涂底轨色而不是电平色。 */
     const val SILENT_LEVEL: Float = 0.001f
 
@@ -47,7 +50,7 @@ object PulseMeterGeometry {
      * 整体缩放 —— "波动"感来自条与条之间的高度差。
      */
     fun profileWeight(index: Int, barCount: Int = BAR_COUNT): Float {
-        require(barCount >= 3) { "barCount 至少 3, 否则没有\"中间高两端低\"可言" }
+        require(barCount >= MIN_BAR_COUNT) { "barCount 至少 3, 否则没有\"中间高两端低\"可言" }
         require(index in 0 until barCount) { "index 越界: $index / $barCount" }
         val center = (barCount - 1) / 2f
         val distance = abs(index - center) / center

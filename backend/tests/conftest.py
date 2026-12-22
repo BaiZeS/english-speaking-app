@@ -28,6 +28,7 @@ _HERMETIC_CREDENTIAL_FIELDS = (
     "llm_api_key",
     "openai_api_key",
     "aliyun_dashscope_key",
+    "admin_password",
 )
 _HERMETIC_TUNING_FIELDS = (
     "app_latest_version",
@@ -46,6 +47,8 @@ _HERMETIC_TUNING_FIELDS = (
     # (tests/test_latency_budget.py), 部署改大它不能让求和测试悄悄变绿/变红.
     "xunfei_ise_timeout_s",
     "xunfei_iat_timeout_s",
+    "admin_dir",
+    "video_dir",
 )
 _HERMETIC_DEFAULTS = {
     field: Settings.model_fields[field].default

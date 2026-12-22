@@ -1,16 +1,14 @@
-# 运维与发版 SOP · english-speaking-app（v2.2.4）
+# 运维与发版 SOP · english-speaking-app（v4.0.0）
 
-> **⚠ v3.0.0 未上线（2026-10-30）**：本批把产品重写成「只剩微信式情景对话」——后端路由面从
-> 40+ 收到 12 个（`/dialogue/*`、`/tts`、`/translate`、`/scenes/jobs/{job_id}`、`/llm/models`、
-> `/app/version`、`/health`），新表 `dialogue_threads`（迁移 `e7a2c4f0b913`）。
-> **但本盒生产（`:5173`）仍在跑 v2.3.1，本批一行都没部署**：没 push、没打 tag、没动 `backend/.env`、
-> 没 `deploy.sh restart`。下面所有关于 v2.3.1 的运维口径**当下依然有效**。
->
-> 部署本批之前必须先解决两件事：① **旧包兼容** —— 大扫除后 ≤v2.3.1 的包调 `/lessons`、`/sessions`、
-> `/score` 等会 404，部生产前必须显式定 `APP_MIN_SUPPORTED_VERSION`（强更门槛），否则存量真机
-> 直接不可用；② **`dialogue_threads` 迁移** —— `deploy.sh` 启动即 `alembic upgrade head`，
-> 该迁移是**新增表**（双向可逆、不动旧表），但源码回滚跨迁移边界会失败（见 §6.1 那条既有纪律）。
-> 方案与裁决见 `docs/compose/spec/dialogue-chat-revamp.md`。
+> **当前生产 = v4.0.0（2026-12-22 部署，公网 `118.89.58.84:5173`）**：产品切成「视频课」——App 首页 =
+> 视频课列表（跟读 + 角色对话 + 两级提示 + 字幕遮罩），旧情景对话从 App 撤出；新增 Web 管理页
+> `/admin`（与 API 同端口，登录口令 = `backend/.env` 的 `ADMIN_PASSWORD`，可用 cookie 或 `X-Admin-Token`）；
+> 新迁移 `a4c9e2f7b613`（`video_lessons` / `video_progress`，只增不改旧表）；compose 新增
+> `./static/video:/app/static/video` bind 挂载，镜像安装 `ffmpeg`；`.env` 已设 `APP_LATEST_VERSION=4.0.0`、
+> `APP_APK_URL=…/static/apk/EnglishAssistant-4.0.0.apk`、`APP_MIN_SUPPORTED_VERSION=3.0.0`（旧 3.0.0 包仍可调旧路由，非强更）。
+> 首版内容：新概念 1 Lesson 1（6 轮）与 Lesson 3（7 轮），种子脚本 `backend/scripts/seed_video_courses.py`。
+> 下方 v2.x/v3.0 的拓扑、deploy 脚本、签名门禁、OTA 机制仍有效；涉及「现网版本/端口占用历史」等时间性描述以本注与 CHANGELOG 为准。
+> 需求/实现口径见 `docs/compose/spec/video-course-v4-requirements.md` 与 `video-course-v4-implementation.md`。
 
 
 部署机 = 本盒（公网 `118.89.58.84`，云防火墙当前仅映射 **TCP 5173/80/8080**）。仓库：`/home/ubuntu/mimo-workspace/english-speaking-app`，工作分支 main（origin==local）。

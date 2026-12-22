@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
  * never restarts, so recompositions during a hold can't cancel or replay the
  * in-flight gesture.
  */
+@Suppress("LongParameterList") // 手势/权限/样式各自独立；改签名会牵动所有录音面调用点。
 @Composable
 fun HoldToTalkButton(
     isRecording: Boolean,

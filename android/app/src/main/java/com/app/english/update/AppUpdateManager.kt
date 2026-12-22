@@ -1,11 +1,9 @@
 package com.app.english.update
 
-import android.content.Context
 import com.app.english.BuildConfig
 import com.app.english.data.local.SettingsStore
 import com.app.english.data.repository.EnglishRepository
 import com.app.english.domain.model.AppVersion
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import timber.log.Timber
@@ -18,7 +16,6 @@ import timber.log.Timber
  */
 @Singleton
 class AppUpdateManager @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val repository: EnglishRepository,
     private val settingsStore: SettingsStore
 ) {

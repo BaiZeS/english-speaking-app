@@ -6,9 +6,10 @@
 # （升级依赖 = 改 pyproject → uv lock → 重导出此文件，三个动作放同一次提交）
 FROM python:3.11-slim
 
-# curl 供 HEALTHCHECK 用（slim 基础镜像不带）
+# curl 供 HEALTHCHECK 用（slim 基础镜像不带）；ffmpeg 供视频课自动对齐抽音轨用
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
+        ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 # 构建期源可换（默认 pypi.org 保持海外机器开箱可用；国内机器 .env 填镜像站，

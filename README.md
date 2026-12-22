@@ -1,21 +1,20 @@
-# English Speaking Assistant · 微信式情景对话口语练习 App
+# English Speaking Assistant · 视频课口语练习 App
 
-**当前版本 v3.0.0（开发完成，⚠ 未发版、未部署 —— 现网仍跑 v2.3.1）**。本批是大改：
-**删掉全部单词/句子级重复操练**（词汇 Tab、弱词专项训练、打基础四题型、跟读与影子跟读、表达库、
-CEFR 测评、练习记录与能力画像），把「一次能持续推进的真实情景对话」变成唯一主功能，并用
-**微信聊天框**的界面呈现：12 个生活场景、每场 2-3 个角色（各自固定昵称与音色）、角色消息是
-**语音条**（点击才播放并展开中英文字）、长按可翻译、**学员可以说中文**（语音走讯飞 `zh_cn`
-中英混读听写，角色听得懂并用英文继续推进议程；说哪种语言由服务端从转写文本事后判，界面上
-没有语言切换控件）、**每轮评分**（切题/信息量/得体/任务推进，说英文才附发音分）与
-**开口前可看的建议回答**（默认折叠气泡，复用每轮已返回字段，零额外 LLM 调用）。
-会话落在新表 `dialogue_threads`，所以「回到这个场景接着聊」成立。
-方案与全部裁决见 `docs/compose/spec/dialogue-chat-revamp.md`；历史发布口径见 [CHANGELOG.md](CHANGELOG.md)，
-生产部署与发版 SOP 见 [docs/operations.md](docs/operations.md)。
+**当前版本 v4.0.0（versionCode 17；已发版并部署 118 生产 `:5173`，管理页 `/admin` 同端口）**。
+本版把主界面与主功能整体切换为 **视频课**：运营在后台管理页录入英语教学视频与清洗好的本课脚本，
+系统按角色轮次切分并人工确认后发布；学员在 App 首页选课，逐轮做 **跟读**（听原声 → 按住话筒跟读 →
+讯飞 ISE 评分）或 **角色对话**（选角色 → 其他角色播原声 → 轮到自己时画面静音等待录音 → 评分后可听原句）。
+视频画面内嵌中英字幕默认用黑层遮住，每轮可按“中文意思 → 英文台词”两级提示，不限次数、不扣分；
+课程/模式/轮次全部可选、不设门槛。旧微信式情景对话（场景列表、群聊、自由对话、自定义场景）已从 App 全部撤出，
+后端旧路由与旧表保留以兼容 3.0.0 旧包。首版内容为新概念 1 Lesson 1（6 轮）与 Lesson 3（7 轮）。
+需求与实现口径见 `docs/compose/spec/video-course-v4-requirements.md`、`video-course-v4-implementation.md`；
+历史版本见 [CHANGELOG.md](CHANGELOG.md)，部署与发版 SOP 见 [docs/operations.md](docs/operations.md)。
 
 ## 项目状态
 
 | 阶段 | 状态 |
 |---|---|
+| **v4.0.0 视频课改版（主界面换成视频课）** | ✅ **已发版并部署 118 生产**：管理页 `/admin`（上传视频/导入脚本/逐轮编辑/视频预览/字幕遮挡/自动切分/发布）；学习端首页 = 视频课列表，Lesson 1/3 两课（6+7 轮）、跟读 + 角色对话、两级提示、字幕遮罩、逐轮最好成绩与小结；新增 `video_lessons`/`video_progress`（迁移 `a4c9e2f7b613`）与 `/api/v1/video/*`、`/api/v1/admin/*`；后端 303 tests / Android 168 tests / ktlint 0 / detekt / 签名 release APK（versionCode 17）。⏳ 真机 UI 走查未做。 |
 | 设计 | ✅ Spec 已定（见 `docs/superpowers/specs/2026-07-11-english-speaking-app-design.md`）|
 | Phase 1 基建 | ✅ 后端脚手架 + CI（backend-ci 全绿）|
 | Phase 2 L1 MVP（K12 + 新概念 1 跟读）| ✅ 后端 9 端点 + 真实讯飞 TTS/ISE 评分 + Android 客户端完成，APK 由 CI 构建（android-ci 全绿）；⏳ 真机联调 |
@@ -138,6 +137,8 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 ## 文档
 
+- [**v4.0.0 需求稿**（视频课：用户诉求 / 页面流 / 管理页 / 验收标准）](docs/compose/spec/video-course-v4-requirements.md) · [实现约定（接口契约 / 数据对象 / 并行边界）](docs/compose/spec/video-course-v4-implementation.md)
+- **管理页**：`http://118.89.58.84:5173/admin`，登录口令在 118 服务器 `backend/.env` 的 `ADMIN_PASSWORD`
 - [**用户使用指南**（领导向：测评→日常练习循环→生成课→表达库）](docs/usage-guide.md)
 - [**运维与发版 SOP**（部署拓扑 / deploy 脚本 / tag+publish 流程 / 密钥启用 / 冒烟命令）](docs/operations.md)
 - [CHANGELOG](CHANGELOG.md) · [后端 README](backend/README.md) · [Android README](android/README.md)

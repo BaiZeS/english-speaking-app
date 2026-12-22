@@ -1,5 +1,45 @@
 # Changelog
 
+## v4.0.0 — 2026-12-22 · 大改：主界面换成视频课，跟读 + 角色对话 + 分级提示
+
+**状态：已发版并部署 118 生产（versionCode 17；API 与视频/APK 托管在 `:5173`，管理页 `/admin` 同端口；OTA 下发 `EnglishAssistant-4.0.0.apk`）。**
+需求与实现口径见 `docs/compose/spec/video-course-v4-requirements.md`、`docs/compose/spec/video-course-v4-implementation.md`。
+
+性质：产品形态切换。v3.0.0 的微信式情景对话从 App 全部撤出，首页直接是视频课列表；
+后端旧路由与旧表保留（3.0.0 旧包仍可调通旧接口，避免过渡期直接不可用）。
+
+### 用户可感知
+
+- **首页 = 视频课列表**：课程卡展示课号/中英标题/角色、跟读与对话完成轮数与最好成绩平均分；顶部累计已开口轮数/已学完课程。旧情景对话、群聊、自由对话、自定义场景入口全部从 App 移除；设置入口保留（更新失败逃生门）。
+- **两种练习模式（全部可选、不设门槛）**：课程、模式、轮次都能直接进入，不按分数或完成度解锁任何内容。
+  - **跟读**：按轮次播放视频与原声（可重听），字幕被遮住；按住话筒跟读并提交讯飞 ISE 评分，可重录；显示总分、发音/流利/完整、逐词分（词+音标+分）与建议。
+  - **角色对话**：先选一个角色；其他角色轮次播放原视频原声；轮到用户角色时只循环播放画面并静音（不播原声），等用户按住话筒说出这一轮，提交评分后才可点「听原句」；只给用户自己的轮次计分。
+- **分级提示**：每轮（两个模式、包括其他角色的轮次）都可点提示：中文意思 → 英文台词 → 收起；显示在 App 自己的文字层，不揭开视频字幕；不限次数、不扣分，每次展开调用 `/hint` 记录，收起不记录。
+- **字幕遮挡**：样片内嵌的中英字幕由 App 按课程配置的 `mask.top/bottom`（Lesson 1 top=0.75，Lesson 3 top=0.78，bottom=1.0）覆盖不透明黑层，始终启用、无关闭开关。
+- **进度与成就感**：每轮/每模式保存完成状态、最好成绩（只升不降）、尝试次数；重进 App 从后端恢复；课程页有轮次列表与两模式进度；本课小结显示各模式完成轮数、平均最好成绩、累计开口与下一步引导；不设排行榜/打卡/失败惩罚。
+- **首版内容**：新概念 1 Lesson 1《Excuse me!》（6 轮）与 Lesson 3《Sorry, sir.》（7 轮）；按角色一轮切分（长轮内多句合并），只保留第一遍、去掉标题卡/音乐；英文以视频实际口播为准（Lesson 3 用 `Here's your umbrella and your coat.`）。
+
+### 管理端（Web，与 API 同端口）
+
+- 新增 `/admin` 运营管理页（原生 HTML/CSS/JS，无构建、无 CDN）：密码登录（`ADMIN_PASSWORD` + HttpOnly cookie；也支持 `X-Admin-Token` 供脚本调用）、课程列表（草稿/已发布）、新建课程（元数据 + 脚本 JSON 粘贴/文件导入 + MP4 选择）、视频上传（原始二进制 `PUT /admin/lessons/{id}/video`）、角色与轮次表格编辑、视频预览叠加 mask、按轮次试看、字幕遮挡比例配置、自动切分、发布/下架。
+- 课程脚本结构：`{book, lesson_no, title_en, title_zh, roles:[{key,name_en,name_zh}], turns:[{key,role_key,text_en,text_zh,start_ms,end_ms}], mask:{top,bottom}}`。
+- 自动切分（`POST /admin/lessons/{id}/align`）：ffmpeg 抽音轨 + 能量 VAD + 重复周期裁剪 + 可选讯飞 IAT 文本相似度 DP；为**尽力建议**，无凭据或低置信度时保留/返回可人工修正的结果与 `align_warning`。两课种子脚本已带逐轮准确时间，不依赖自动切分。
+- 种子导入脚本：`backend/scripts/seed_video_courses.py`（按 `book+lesson_no` 幂等创建/覆盖 + 上传视频 + 发布）。
+
+### 后端与工程
+
+- 新增表（只增不改旧表）：`video_lessons`（doc JSON + video_path + status）与 `video_progress`（`(user_id, lesson_id, turn_key, mode)` 唯一，attempts/best_score/last_score/best_detail/hints_used）；迁移 `a4c9e2f7b613` 接在 v3.0 `e7a2c4f0b913` 后，SQLite/PG16 双向可逆。
+- 新增学习端 API：`GET /api/v1/video/lessons`、`GET /api/v1/video/lessons/{id}`、`POST .../turns/{key}/score`、`POST .../turns/{key}/hint`。评分严格走真实讯飞 ISE：`source != xunfei` / 未配凭据 / 调用失败一律 503 `SCORING_UNAVAILABLE`，不写进度、不返回占位假分（v3 旧对话链路不动）。
+- 静态面：`/static/video` 挂载 `backend/static/video`（按 Range 提供源视频，App 用 Media3 ClippingConfiguration 按轮起止播放）；Dockerfile.prod 安装 `ffmpeg`；compose 增加 `./static/video:/app/static/video` 挂载与 `ADMIN_PASSWORD` 透传。
+- Android：新增 Media3 `media3-ui` 依赖、VideoApi/DTO/Repository、VideoHome/VideoLesson/VideoPractice/VideoSummary 四类页面与 ViewModel、Hilt 注册；旧 chat 屏幕文件保留但导航不可达；`versionCode=17`、`versionName=4.0.0`；`settings.gradle.kts` 增加阿里云 Maven 镜像前置仓库。
+- 验证基线：后端 **303 tests passed**（Python 3.12 容器；Python 3.10 本机的 5 个 `asyncio.wait_for` 测试差异不影响 3.11 目标）；Android **168 JVM tests / 0 failures**、ktlint 0、detekt 通过、`assembleDebug` 与签名 `assembleRelease` 成功；APK `versionCode=17/versionName=4.0.0`、证书 SHA-256 `d76d7f03…0ee5532`、非 debuggable。
+- 未做真机 UI 走查（本盒无设备）：视频遮罩、ExoPlayer 片段循环、录音与评分交互目前证据为源码/编译/JVM 单测与后端接口实测。
+
+### 已知边界
+
+- 首版只上线 Lesson 1、3 两课；72 课 docx 清洗、学员端上传视频、任意视频自动字幕/说话人识别均不在本版。
+- 角色对话用户自己那一轮在本次进入页面后需提交一次才可「听原句」；重新进入历史已评分轮次同样需本次提交后才可听原声。
+- 管理页自动切分是辅助建议，运营需逐轮核对/修正后发布；`mask` 为按视频高度比例遮挡底部字幕带。
 ## v3.0.0 — 2026-10-30 · 大改：单词练习全删，App 变成一个微信式情景对话聊天器
 
 **状态：开发完成、双端四道门全绿；未 push、未打 tag、未部署生产。** 本盒即生产机（`:5173`），

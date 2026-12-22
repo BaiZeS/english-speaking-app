@@ -1,0 +1,80 @@
+{
+  "book": "nce1",
+  "lesson_no": 3,
+  "title_en": "Sorry, sir.",
+  "title_zh": "对不起，先生。",
+  "roles": [
+    {
+      "key": "mr",
+      "name_en": "MR",
+      "name_zh": "先生"
+    },
+    {
+      "key": "attendant",
+      "name_en": "ATTENDANT",
+      "name_zh": "服务员"
+    }
+  ],
+  "turns": [
+    {
+      "key": "t1",
+      "role_key": "mr",
+      "text_en": "My coat and my umbrella please. Here is my ticket.",
+      "text_zh": "请把我的大衣和伞拿给我，这是我的牌子。",
+      "start_ms": 5850,
+      "end_ms": 11710
+    },
+    {
+      "key": "t2",
+      "role_key": "attendant",
+      "text_en": "Thank you, sir. Number five. Here's your umbrella and your coat.",
+      "text_zh": "谢谢，先生。是5号。这是您的伞和大衣。",
+      "start_ms": 12870,
+      "end_ms": 23140
+    },
+    {
+      "key": "t3",
+      "role_key": "mr",
+      "text_en": "This is not my umbrella.",
+      "text_zh": "这不是我的伞。",
+      "start_ms": 24740,
+      "end_ms": 26960
+    },
+    {
+      "key": "t4",
+      "role_key": "attendant",
+      "text_en": "Sorry, sir. Is this your umbrella?",
+      "text_zh": "对不起，先生。这把伞是您的吗？",
+      "start_ms": 28040,
+      "end_ms": 32980
+    },
+    {
+      "key": "t5",
+      "role_key": "mr",
+      "text_en": "No, it isn't.",
+      "text_zh": "不，不是。",
+      "start_ms": 34800,
+      "end_ms": 36480
+    },
+    {
+      "key": "t6",
+      "role_key": "attendant",
+      "text_en": "Is this it?",
+      "text_zh": "是这把吗？",
+      "start_ms": 38970,
+      "end_ms": 39820
+    },
+    {
+      "key": "t7",
+      "role_key": "mr",
+      "text_en": "Yes, it is. Thank you very much.",
+      "text_zh": "是的，是这把。非常感谢。",
+      "start_ms": 41840,
+      "end_ms": 46180
+    }
+  ],
+  "mask": {
+    "top": 0.78,
+    "bottom": 1
+  }
+}

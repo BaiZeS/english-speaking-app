@@ -40,6 +40,8 @@ services:
       # compose 插值优先级：environment > env_file —— .env 里给裸进程用的
       # localhost DATABASE_URL 在这里被服务名地址覆盖。
       DATABASE_URL: postgresql+asyncpg://english:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-english_prod_5173}
+      # 管理页访问口令（未配置则管理登录 503 ADMIN_DISABLED）
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     env_file:
       - .env
     ports:
@@ -48,6 +50,8 @@ services:
       # 运行时仅有的两块可写状态（loguru 走 stderr，评分的 PCM 走 /tmp）
       - ./static/tts:/app/static/tts
       - ./static/apk:/app/static/apk
+      # 视频课源视频（管理页上传落盘于此；缺失时后端按需创建目录）
+      - ./static/video:/app/static/video
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     restart: unless-stopped
     logging:

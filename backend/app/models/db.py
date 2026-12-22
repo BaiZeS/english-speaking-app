@@ -43,6 +43,89 @@ class User(Base):
         super().__init__(**kwargs)
 
 
+# ============================================================ v4.0 视频课
+#
+# 只增不改旧表: video_lessons / video_progress 是视频课改版的全新落库面。
+# doc 仍是 sqlalchemy.JSON (sqlite 测试与 PG16 生产共用同一份 DDL):
+#   {"roles": [{"key","name_en","name_zh"}],
+#    "turns": [{"key","role_key","text_en","text_zh","start_ms","end_ms"}],
+#    "mask": {"top": 0.78, "bottom": 1.0}}
+
+
+class VideoLesson(Base):
+    """视频课课程: 结构化脚本 (doc) + 源视频路径 + 草稿/发布状态。"""
+
+    __tablename__ = "video_lessons"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    #: 如 nce1
+    book: Mapped[str] = mapped_column(String(32), index=True)
+    lesson_no: Mapped[int] = mapped_column(Integer, index=True)
+    title_en: Mapped[str] = mapped_column(String(256), default="")
+    title_zh: Mapped[str] = mapped_column(String(256), default="")
+    #: {"roles": [...], "turns": [...], "mask": {"top": 0.78, "bottom": 1.0}}
+    doc: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    #: 相对静态路径, 如 /static/video/{id}/source.mp4; 未上传时为空串。
+    video_path: Mapped[str] = mapped_column(String(512), default="")
+    #: draft | published
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    __table_args__ = (
+        # 同一本书同一课号只允许一门视频课 (创建撞车 -> 409 LESSON_EXISTS)。
+        Index("ix_video_lessons_book_lesson_no", "book", "lesson_no", unique=True),
+    )
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("id", _uuid())
+        kwargs.setdefault("created_at", _utcnow())
+        kwargs.setdefault("updated_at", _utcnow())
+        super().__init__(**kwargs)
+
+
+class VideoProgress(Base):
+    """视频课学习记录: 一人一课一轮一模式一行 (best_score 非空即完成)。
+
+    hints_used 记录打开提示次数 (不影响成绩/完成); best_detail 存取得
+    最好成绩那一次的分项与逐词明细。
+    """
+
+    __tablename__ = "video_progress"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
+    lesson_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("video_lessons.id"), index=True
+    )
+    #: 轮次 key (video_lessons.doc.turns[].key)
+    turn_key: Mapped[str] = mapped_column(String(64), default="")
+    #: follow | dialogue
+    mode: Mapped[str] = mapped_column(String(16), default="follow")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    best_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    best_detail: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    hints_used: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    __table_args__ = (
+        Index(
+            "ix_video_progress_user_lesson_turn_mode",
+            "user_id",
+            "lesson_id",
+            "turn_key",
+            "mode",
+            unique=True,
+        ),
+    )
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("id", _uuid())
+        kwargs.setdefault("updated_at", _utcnow())
+        super().__init__(**kwargs)
+
+
 class Lesson(Base):
     __tablename__ = "lessons"
 

@@ -74,7 +74,7 @@ private fun AppInfoCard() {
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-                text = "情境化英语口语练习 · 课本跟读 + 情景实战 + AI 测评画像",
+                text = "跟着课本动画短视频练听说 · 跟读 + 角色对话 + 分级提示 + 真实发音评分",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(top = 6.dp)
@@ -91,15 +91,14 @@ private fun FeatureHighlights() {
                 text = "核心功能",
                 style = MaterialTheme.typography.titleMedium
             )
-            BulletPoint("课本四模式：跟读 / 角色对话 / 影子跟读 / 自由对话，多本书隔离")
-            BulletPoint("情景实战课：打基础四题型 → 任务制实战对话 → 通关复盘报告（总分 + 4 维 + 能力增量）")
-            BulletPoint("AI 定制课生成：一句话需求（如「下周英文项目汇报」）生成可玩情景课")
-            BulletPoint("CEFR 能力测评：约 5 分钟出 A1-C2 定级 + 四维雷达")
-            BulletPoint("能力画像与轨迹：四维雷达 + 近 7/30/90 天曲线（未配置的占位分数不掺进画像）")
-            BulletPoint("表达库 + 句子润色：润色金句收藏复习，任意句子「原句 vs 更地道说法」对照")
-            BulletPoint("真实讯飞 ISE 逐词音素评分 + 弱词专项训练（<70 分自动入本，≥85 分毕业）")
-            BulletPoint("练习统计：总练习量、平均分、连续天数、近 14 天趋势、弱课复习建议")
-            BulletPoint("OTA 自动更新：GitHub Releases 发布，旧版本正常提示、可稍后再说，不强制")
+            BulletPoint("视频课列表：每门课展示跟读/角色对话完成轮数与平均最好成绩，任意课程、任意轮次直接进入")
+            BulletPoint("跟读模式：按轮次播放原声视频，跟着录音，立即得到评分，可重听、重录、跳轮")
+            BulletPoint("角色对话：选一个角色来演，其他角色播原声；轮到你时画面静音等你开口，提交后可听原句对照")
+            BulletPoint("分级提示：先中文意思、再英文台词，不限次数、不扣分，显示在 App 自己的文字层")
+            BulletPoint("字幕遮挡：视频内嵌字幕始终被遮住，没有显示开关")
+            BulletPoint("真实评分：讯飞 ISE 总分 + 发音/流利/完整 + 逐词反馈；未评出分时明确告知，不显示假分")
+            BulletPoint("进度与小结：保留每轮最好成绩、本课平均分与累计开口轮数，按设备自动保存")
+            BulletPoint("OTA 自动更新：旧版本正常提示、可稍后再说，不强制")
         }
     }
 }
@@ -113,7 +112,7 @@ private fun TechStackCard() {
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "客户端：Kotlin · Jetpack Compose · Hilt · Retrofit · Room",
+                text = "客户端：Kotlin · Jetpack Compose · Hilt · Retrofit · Media3",
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -121,7 +120,7 @@ private fun TechStackCard() {
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "AI：讯飞 ISE · MiMo TTS · 阿里云百炼 OpenAI 兼容接口",
+                text = "语音评测：讯飞 ISE",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -142,7 +141,7 @@ private fun DisclaimerCard() {
             )
             Text(
                 text = "本应用仅供英语学习辅助，发音评分由讯飞 ISE 提供，最终评分以实际课堂或考试为准。" +
-                    "对话内容由 AI 生成，请勿输入个人隐私信息。",
+                    "视频内容来自课本动画短视频，仅供学习使用。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

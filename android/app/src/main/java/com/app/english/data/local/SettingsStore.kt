@@ -20,6 +20,7 @@ import javax.inject.Singleton
  *  - the latest version for which the user dismissed the update prompt
  */
 @Singleton
+@Suppress("TooManyFunctions") // 一个 SharedPreferences 存取器：每个偏好项一对 get/set。
 class SettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

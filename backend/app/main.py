@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
+from starlette.types import Receive, Scope, Send
 
 from app.api.v1 import (
+    admin,
     dialogue,
     dialogue_threads,
     health,
@@ -20,10 +24,44 @@ from app.api.v1 import (
     translate,
     tts,
     version,
+    video,
 )
 from app.config import settings
-from app.core.errors import install_error_handler
+from app.core.errors import AppError, install_error_handler
 from app.core.logging import configure_logging
+
+
+class _LazyStaticFiles:
+    """目录可能晚于后端启动出现 (admin-ui 资产 / 上传视频) 的静态文件挂载。
+
+    缺失时回 404 而非启动崩溃; 目录出现后自动以 StaticFiles 提供服务。
+    """
+
+    def __init__(self, directory_getter: Callable[[], str]) -> None:
+        self._directory_getter = directory_getter
+        self._delegate: StaticFiles | None = None
+        self._delegate_dir: str | None = None
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        directory = self._directory_getter()
+        if not os.path.isdir(directory):
+            response = JSONResponse(
+                status_code=404,
+                content={
+                    "error": {
+                        "code": "NOT_FOUND",
+                        "message": "static directory not available",
+                    }
+                },
+            )
+            await response(scope, receive, send)
+            return
+        if self._delegate is None or self._delegate_dir != directory:
+            delegate = StaticFiles(directory=directory, check_dir=False)
+            delegate.config_checked = True
+            self._delegate = delegate
+            self._delegate_dir = directory
+        await self._delegate(scope, receive, send)
 
 
 @asynccontextmanager
@@ -34,6 +72,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     os.makedirs(settings.tts_audio_dir, exist_ok=True)
     # 自托管 OTA 的 APK 发布目录 (见 config.apk_dir 注释与 scripts/publish_apk.sh)
     os.makedirs(settings.apk_dir, exist_ok=True)
+    # 视频课源视频目录 (上传路由也会按需创建)
+    os.makedirs(settings.video_dir, exist_ok=True)
     yield
     logger.info("Shutting down")
 
@@ -62,6 +102,9 @@ app.include_router(translate.router, prefix="/api/v1")
 app.include_router(llm.router, prefix="/api/v1")
 app.include_router(version.router, prefix="/api/v1")
 app.include_router(health.router, prefix="/api/v1", tags=["health"])
+# v4.0 视频课: 学习端 /video/* + 管理端 /admin/* (旧路由全部保留)
+app.include_router(video.router, prefix="/api/v1")
+app.include_router(admin.router, prefix="/api/v1")
 
 # 挂载 /static/tts 提供下载 TTS 合成音频 (URL 前缀与 audio_url 一致, 避免路径拼接错位)
 app.mount(
@@ -74,6 +117,26 @@ app.mount(
 os.makedirs(settings.apk_dir, exist_ok=True)
 app.mount(
     "/static/apk", StaticFiles(directory=settings.apk_dir, check_dir=False), name="apk-static"
+)
+# 视频课源视频: /static/video/{lesson_id}/source.mp4 (目录可稍后出现)
+app.mount("/static/video", _LazyStaticFiles(lambda: settings.video_dir), name="video-static")
+
+
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin/", include_in_schema=False)
+async def admin_page() -> FileResponse:
+    """管理页 HTML 壳 (admin-ui 产出); 目录/文件缺失时 404 不崩。"""
+    index = Path(settings.admin_dir) / "index.html"
+    if not index.is_file():
+        raise AppError(404, "admin UI not found", "ADMIN_UI_NOT_FOUND")
+    return FileResponse(index)
+
+
+# 管理页静态资源: /admin/static -> backend/app/admin/static (目录可稍后出现)
+app.mount(
+    "/admin/static",
+    _LazyStaticFiles(lambda: os.path.join(settings.admin_dir, "static")),
+    name="admin-static",
 )
 
 

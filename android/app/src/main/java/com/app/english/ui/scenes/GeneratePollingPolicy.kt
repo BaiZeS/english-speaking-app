@@ -26,13 +26,16 @@ object GeneratePollingPolicy {
 
     /** 三段进度文案(理解目标→设计任务→生成对话), 服务端 stage_text 为主、这里兜底。 */
     fun stageIndex(progress: Double): Int = when {
-        progress < 0.4 -> 0
-        progress < 0.8 -> 1
+        progress < STAGE_ONE_THRESHOLD -> 0
+        progress < STAGE_TWO_THRESHOLD -> 1
         else -> 2
     }
 
     fun isTerminal(job: GenerationJob): Boolean = job.isReady || job.isFailed
 }
+
+private const val STAGE_ONE_THRESHOLD = 0.4
+private const val STAGE_TWO_THRESHOLD = 0.8
 
 /**
  * 实战页「润色嵌在用户气泡下」的数据映射(纯函数, JVM 可测)。

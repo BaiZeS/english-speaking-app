@@ -28,6 +28,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 T4_REVISION = "c3b7e5a91d24"
 #: v3.0 会话线程 (dialogue_threads) —— 当前 head, 父节点是 T4 那个 revision。
 V3_REVISION = "e7a2c4f0b913"
+#: v4.0 视频课 (video_lessons + video_progress) —— 当前 head, 父节点是 V3。
+VIDEO_REVISION = "a4c9e2f7b613"
 
 EXPECTED_TABLES = {
     "users",
@@ -47,6 +49,8 @@ EXPECTED_TABLES = {
     "assessment_answers",
     "course_progress",
     "dialogue_threads",
+    "video_lessons",
+    "video_progress",
     "alembic_version",
 }
 
@@ -102,8 +106,8 @@ def _unique_indexes(db_path: Path, table: str) -> set[tuple[str, ...]]:
         return unique
 
 
-def test_alembic_head_is_the_t4_revision(monkeypatch: pytest.MonkeyPatch) -> None:
-    """链条必须仍是**单线**, 且 v3.0 的 revision 挂在 T4 那个 head 上。
+def test_alembic_head_is_the_video_revision(monkeypatch: pytest.MonkeyPatch) -> None:
+    """链条必须仍是**单线**, v4.0 视频课 revision 接在 v3.0 会话线程之后。
 
     head 只要不是这一个 (有人插了分支 / 改了父节点 / 又叠了迁移却没改本用例) 就红 ——
     顺便钉住"新 revision 真的接进去了"。父节点写死对撞: ``e7a2c4f0b913`` 必须直接接在
@@ -114,7 +118,8 @@ def test_alembic_head_is_the_t4_revision(monkeypatch: pytest.MonkeyPatch) -> Non
 
     cfg = _alembic_config("sqlite://", monkeypatch)
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == [V3_REVISION], f"heads={script.get_heads()}"
+    assert script.get_heads() == [VIDEO_REVISION], f"heads={script.get_heads()}"
+    assert script.get_revision(VIDEO_REVISION).down_revision == V3_REVISION
     assert script.get_revision(V3_REVISION).down_revision == T4_REVISION
     assert script.get_revision(T4_REVISION).down_revision == "9d2e4c6a8f01"
 
@@ -215,7 +220,7 @@ def test_sqlite_v3_dialogue_threads_table_roundtrip(
     """
     db = tmp_path / "v3.db"
     cfg = _alembic_config(f"sqlite:///{db}", monkeypatch)
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, V3_REVISION)
 
     assert "dialogue_threads" in _table_names(db)
     assert ("user_id", "scene_key") in _unique_indexes(db, "dialogue_threads")
@@ -223,8 +228,49 @@ def test_sqlite_v3_dialogue_threads_table_roundtrip(
     assert revision_col is not None and revision_col[0].upper() == "INTEGER", revision_col
     assert "1" in revision_col[1], f"revision 的 server_default 丢了: {revision_col}"
 
-    command.downgrade(cfg, "-1")
+    command.downgrade(cfg, T4_REVISION)
     assert "dialogue_threads" not in _table_names(db)
 
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, V3_REVISION)
     assert "dialogue_threads" in _table_names(db)
+
+
+def test_sqlite_v4_video_course_tables_roundtrip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v4.0 新增 video_lessons / video_progress 两张表, 升/降/再升双向可逆。"""
+    db = tmp_path / "v4.db"
+    cfg = _alembic_config(f"sqlite:///{db}", monkeypatch)
+    command.upgrade(cfg, "head")
+
+    tables = _table_names(db)
+    assert {"video_lessons", "video_progress"} <= tables
+    assert ("book", "lesson_no") in _unique_indexes(db, "video_lessons")
+    assert ("user_id", "lesson_id", "turn_key", "mode") in _unique_indexes(
+        db, "video_progress"
+    )
+    status_col = _table_columns(db, "video_lessons").get("status")
+    assert status_col is not None and "draft" in status_col[1]
+    attempts_col = _table_columns(db, "video_progress").get("attempts")
+    assert attempts_col is not None and "0" in attempts_col[1]
+    hints_col = _table_columns(db, "video_progress").get("hints_used")
+    assert hints_col is not None and "0" in hints_col[1]
+    assert _table_columns(db, "video_progress").get("best_score") is not None
+
+    with sqlite3.connect(db) as conn:
+        fks = {
+            (row[3], row[2])
+            for row in conn.execute("PRAGMA foreign_key_list('video_progress')")
+        }
+    assert ("user_id", "users") in fks
+    assert ("lesson_id", "video_lessons") in fks
+
+    command.downgrade(cfg, "-1")
+    tables_after = _table_names(db)
+    assert "video_lessons" not in tables_after
+    assert "video_progress" not in tables_after
+    # 只降 v4 这一层, 旧表 (dialogue_threads) 不受影响。
+    assert "dialogue_threads" in tables_after
+
+    command.upgrade(cfg, "head")
+    assert {"video_lessons", "video_progress"} <= _table_names(db)

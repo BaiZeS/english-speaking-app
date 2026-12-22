@@ -24,7 +24,6 @@ object RecordingTakeClock {
     const val WARNING_REMAINING_MS = 5_000L
 
     private const val SECOND_MS = 1000L
-    private const val MINUTE_MS = 60 * SECOND_MS
 
     /** Wall-clock elapsed since the take began, never negative (clock skew safe). */
     fun elapsedMs(startedAtMs: Long, nowMs: Long): Long = (nowMs - startedAtMs).coerceAtLeast(0L)

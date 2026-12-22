@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,10 @@ class Settings(BaseSettings):
     env: str = Field(default="development")
     debug: bool = Field(default=True)
     api_v1_prefix: str = "/api/v1"
+    # 管理页访问保护: ADMIN_PASSWORD 为空时登录接口 503 ADMIN_DISABLED
+    admin_password: str = Field(default="")
+    # 管理页静态文件目录 (admin-ui 产出; 可能晚于后端启动出现)
+    admin_dir: str = Field(default=str(Path(__file__).resolve().parent / "admin"))
 
     # ====== 数据库 ======
     # 真实串放 backend/.env (gitignored); 默认值是占位符, 不带可用凭据.
@@ -50,6 +55,8 @@ class Settings(BaseSettings):
     # APP_APK_URL/APP_LATEST_VERSION env (resolver 优先级 1) 让 OTA 走服务器
     # 自己的高速公网直链。发布动作见 scripts/publish_apk.sh。
     apk_dir: str = Field(default="static/apk")
+    # 视频课源视频目录, 挂载到 /static/video; URL 形如 /static/video/{lesson_id}/source.mp4
+    video_dir: str = Field(default="static/video")
 
     # ====== OpenAI / 阿里 (备选) ======
     openai_api_key: str = Field(default="")

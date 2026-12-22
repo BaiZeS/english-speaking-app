@@ -15,6 +15,7 @@ import retrofit2.http.Query
  * `assessment` `expressions` `stats` `ability` `polish` `history`) —— 对应的功能已从
  * 产品里移除, 不是搬到别处。
  */
+@Suppress("TooManyFunctions") // v3 旧接口保留给旧代码/旧后端兼容，v4 学习端走 VideoApi。
 interface EnglishApi {
 
     // ====== 场景目录 ======
