@@ -122,9 +122,7 @@ def _avg_best(values: list[float]) -> float | None:
     return float(Decimal(str(avg)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
-def summarize_progress(
-    doc: dict[str, Any], rows: list[VideoProgress]
-) -> dict[str, Any]:
+def summarize_progress(doc: dict[str, Any], rows: list[VideoProgress]) -> dict[str, Any]:
     turns = turns_of(doc)
     valid_keys = {t["key"] for t in turns}
     by_mode: dict[str, dict[str, float]] = {mode: {} for mode in MODES}
@@ -151,8 +149,7 @@ def turn_progress_map(
     out: dict[str, dict[str, dict[str, Any]]] = {}
     for turn in turns_of(doc):
         out[turn["key"]] = {
-            mode: {"completed": False, "best_score": None, "attempts": 0}
-            for mode in MODES
+            mode: {"completed": False, "best_score": None, "attempts": 0} for mode in MODES
         }
     for row in rows:
         if row.mode not in MODES or row.turn_key not in out:

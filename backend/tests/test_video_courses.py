@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001
 """v4.0 学习端视频课 API 测试 (列表/详情/评分/提示/进度)。"""
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ async def _seed_lesson(
         title_en=title_en,
         title_zh=title_zh,
         doc=doc or _doc(),
-        video_path=(f"/static/video/PLACEHOLDER/source.mp4" if video_path is None else video_path),
+        video_path=("/static/video/PLACEHOLDER/source.mp4" if video_path is None else video_path),
         status=status,
     )
     if video_path is None:
@@ -144,9 +145,7 @@ async def test_list_lessons_published_only_sorted_and_read_does_not_create_user(
     assert users == 0
 
 
-async def test_detail_published_draft_and_missing(
-    client: AsyncClient, db: AsyncSession
-) -> None:
+async def test_detail_published_draft_and_missing(client: AsyncClient, db: AsyncSession) -> None:
     published = await _seed_lesson(db, lesson_no=1)
     draft = await _seed_lesson(db, lesson_no=2, status="draft")
 
@@ -158,7 +157,7 @@ async def test_detail_published_draft_and_missing(
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "LESSON_NOT_FOUND"
 
-    r = await client.get(f"/api/v1/video/lessons/not-exist?device_id=dev-a")
+    r = await client.get("/api/v1/video/lessons/not-exist?device_id=dev-a")
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "LESSON_NOT_FOUND"
 
@@ -220,12 +219,16 @@ async def test_score_success_progress_best_and_lesson_average(
 
     db.expire_all()
     rows = (
-        await db.execute(
-            select(VideoProgress).where(
-                VideoProgress.lesson_id == lesson_id, VideoProgress.turn_key == "t1"
+        (
+            await db.execute(
+                select(VideoProgress).where(
+                    VideoProgress.lesson_id == lesson_id, VideoProgress.turn_key == "t1"
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(rows) == 1
     row = rows[0]
     assert row.attempts == 1
@@ -282,10 +285,10 @@ async def test_score_success_progress_best_and_lesson_average(
     assert d_body["progress"]["attempts"] == 1
     db.expire_all()
     rows = (
-        await db.execute(
-            select(VideoProgress).where(VideoProgress.lesson_id == lesson_id)
-        )
-    ).scalars().all()
+        (await db.execute(select(VideoProgress).where(VideoProgress.lesson_id == lesson_id)))
+        .scalars()
+        .all()
+    )
     assert len(rows) == 2
     dialogue_row = next(r for r in rows if r.mode == "dialogue")
     assert dialogue_row.hints_used == 1
@@ -313,9 +316,7 @@ async def test_score_unavailable_returns_503_without_writing_progress(
         _FakeISE(error=RuntimeError("ise down")),
     ):
         monkeypatch.setattr(video_api, "_ISE", fake)
-        r = await client.post(
-            f"/api/v1/video/lessons/{lesson.id}/turns/t1/score", json=payload
-        )
+        r = await client.post(f"/api/v1/video/lessons/{lesson.id}/turns/t1/score", json=payload)
         assert r.status_code == 503
         assert r.json()["error"]["code"] == "SCORING_UNAVAILABLE"
     db.expire_all()
@@ -327,9 +328,7 @@ async def test_score_unavailable_returns_503_without_writing_progress(
     assert user_count == 0
 
 
-async def test_score_without_credentials_returns_503(
-    client: AsyncClient, db: AsyncSession
-) -> None:
+async def test_score_without_credentials_returns_503(client: AsyncClient, db: AsyncSession) -> None:
     """默认单例讯飞 provider 在本测试环境无凭据 -> stub -> 必须 503, 不能回假分。"""
     lesson = await _seed_lesson(db, lesson_no=1)
     payload = {
@@ -337,9 +336,7 @@ async def test_score_without_credentials_returns_503(
         "mode": "follow",
         "audio_b64": _audio_b64(0.5),
     }
-    r = await client.post(
-        f"/api/v1/video/lessons/{lesson.id}/turns/t1/score", json=payload
-    )
+    r = await client.post(f"/api/v1/video/lessons/{lesson.id}/turns/t1/score", json=payload)
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "SCORING_UNAVAILABLE"
     db.expire_all()
@@ -360,7 +357,9 @@ async def test_score_validation_errors(
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "BAD_AUDIO"
 
-    r = await client.post(url, json={**base, "audio_b64": base64.b64encode(b"\x00" * 4000).decode()})
+    r = await client.post(
+        url, json={**base, "audio_b64": base64.b64encode(b"\x00" * 4000).decode()}
+    )
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "BAD_AUDIO"
 
@@ -375,9 +374,7 @@ async def test_score_validation_errors(
     r = await client.post(url, json={**base, "mode": "other"})
     assert r.status_code == 422
 
-    r = await client.post(
-        f"/api/v1/video/lessons/{published.id}/turns/zzz/score", json=base
-    )
+    r = await client.post(f"/api/v1/video/lessons/{published.id}/turns/zzz/score", json=base)
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "TURN_NOT_FOUND"
 
@@ -429,8 +426,10 @@ async def test_hint_endpoint_counts_without_completing(
     assert r.status_code == 200
     db.expire_all()
     rows = (
-        await db.execute(select(VideoProgress).where(VideoProgress.lesson_id == lesson_id))
-    ).scalars().all()
+        (await db.execute(select(VideoProgress).where(VideoProgress.lesson_id == lesson_id)))
+        .scalars()
+        .all()
+    )
     assert len(rows) == 1
     assert rows[0].attempts == 1
     assert rows[0].hints_used == 3
@@ -438,14 +437,10 @@ async def test_hint_endpoint_counts_without_completing(
     r = await client.post(url, json={**payload, "device_id": ""})
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "IDENTITY_REQUIRED"
-    r = await client.post(
-        f"/api/v1/video/lessons/{lesson_id}/turns/zzz/hint", json=payload
-    )
+    r = await client.post(f"/api/v1/video/lessons/{lesson_id}/turns/zzz/hint", json=payload)
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "TURN_NOT_FOUND"
-    r = await client.post(
-        f"/api/v1/video/lessons/{draft_id}/turns/t1/hint", json=payload
-    )
+    r = await client.post(f"/api/v1/video/lessons/{draft_id}/turns/t1/hint", json=payload)
     assert r.status_code == 404
 
 

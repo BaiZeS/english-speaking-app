@@ -197,7 +197,7 @@ async def score_video_turn(
 
     try:
         asr = await _ISE.recognize(pcm, ref_text, category="read_sentence")
-    except Exception as exc:  # noqa: BLE001 - 任何评分失败都按不可用处理
+    except Exception as exc:
         logger.warning("video ISE scoring failed: {}: {}", type(exc).__name__, exc)
         raise AppError(503, "scoring service unavailable", "SCORING_UNAVAILABLE") from exc
     if asr is None or asr.source != "xunfei":
@@ -205,9 +205,7 @@ async def score_video_turn(
         raise AppError(503, "scoring service unavailable", "SCORING_UNAVAILABLE")
 
     wpm = speech_rate_from_recognition(asr.recognized, pcm)
-    scored = score_read_along(
-        ref_text=ref_text, asr=asr, speech_rate_wpm=wpm, pause_count=0
-    )
+    scored = score_read_along(ref_text=ref_text, asr=asr, speech_rate_wpm=wpm, pause_count=0)
     score_payload: dict[str, Any] = {
         "total": scored.total,
         "pronunciation": scored.pronunciation,

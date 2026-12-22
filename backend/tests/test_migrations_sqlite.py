@@ -246,9 +246,7 @@ def test_sqlite_v4_video_course_tables_roundtrip(
     tables = _table_names(db)
     assert {"video_lessons", "video_progress"} <= tables
     assert ("book", "lesson_no") in _unique_indexes(db, "video_lessons")
-    assert ("user_id", "lesson_id", "turn_key", "mode") in _unique_indexes(
-        db, "video_progress"
-    )
+    assert ("user_id", "lesson_id", "turn_key", "mode") in _unique_indexes(db, "video_progress")
     status_col = _table_columns(db, "video_lessons").get("status")
     assert status_col is not None and "draft" in status_col[1]
     attempts_col = _table_columns(db, "video_progress").get("attempts")
@@ -259,8 +257,7 @@ def test_sqlite_v4_video_course_tables_roundtrip(
 
     with sqlite3.connect(db) as conn:
         fks = {
-            (row[3], row[2])
-            for row in conn.execute("PRAGMA foreign_key_list('video_progress')")
+            (row[3], row[2]) for row in conn.execute("PRAGMA foreign_key_list('video_progress')")
         }
     assert ("user_id", "users") in fks
     assert ("lesson_id", "video_lessons") in fks

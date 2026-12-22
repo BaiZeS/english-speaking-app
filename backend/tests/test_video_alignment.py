@@ -19,9 +19,7 @@ def _pcm(duration_ms: int, bursts: list[tuple[int, int]], amplitude: int = 9000)
         start = int(16000 * start_ms / 1000)
         end = min(total, int(16000 * end_ms / 1000))
         for idx in range(start, end):
-            samples[idx] = int(
-                amplitude * math.sin(2 * math.pi * 440 * (idx - start) / 16000)
-            )
+            samples[idx] = int(amplitude * math.sin(2 * math.pi * 440 * (idx - start) / 16000))
     return samples.tobytes()
 
 
@@ -67,9 +65,7 @@ async def test_align_single_turn_trims_second_repeat() -> None:
 
 async def test_align_two_turns_ascending_non_overlapping_and_bounded() -> None:
     pcm = _pcm(4400, [(400, 900), (1400, 1900), (2400, 2900), (3400, 3900)])
-    result = await va.align_turns_in_pcm(
-        pcm, _turns("Excuse me", "Yes, sir"), duration_ms=4400
-    )
+    result = await va.align_turns_in_pcm(pcm, _turns("Excuse me", "Yes, sir"), duration_ms=4400)
     assert [t["key"] for t in result] == ["t1", "t2"]
     t1, t2 = result
     assert 350 <= t1["start_ms"] <= 450
@@ -85,9 +81,7 @@ async def test_align_two_turns_ascending_non_overlapping_and_bounded() -> None:
 async def test_align_handles_gap_and_clamps_to_duration() -> None:
     # 两段紧贴的语音 (按段分配后需要留出 80-150ms 间隙)
     pcm = _pcm(2000, [(200, 800), (800, 1800)])
-    result = await va.align_turns_in_pcm(
-        pcm, _turns("First part", "Second part"), duration_ms=2000
-    )
+    result = await va.align_turns_in_pcm(pcm, _turns("First part", "Second part"), duration_ms=2000)
     t1, t2 = result
     assert 0 <= t1["start_ms"] < t1["end_ms"] <= 2000
     assert 0 <= t2["start_ms"] < t2["end_ms"] <= 2000

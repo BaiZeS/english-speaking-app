@@ -37,9 +37,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_video_lessons_book", "video_lessons", ["book"], unique=False)
-    op.create_index(
-        "ix_video_lessons_lesson_no", "video_lessons", ["lesson_no"], unique=False
-    )
+    op.create_index("ix_video_lessons_lesson_no", "video_lessons", ["lesson_no"], unique=False)
     op.create_index("ix_video_lessons_status", "video_lessons", ["status"], unique=False)
     op.create_index(
         "ix_video_lessons_book_lesson_no",
@@ -65,12 +63,8 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["lesson_id"], ["video_lessons.id"]),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_video_progress_user_id", "video_progress", ["user_id"], unique=False
-    )
-    op.create_index(
-        "ix_video_progress_lesson_id", "video_progress", ["lesson_id"], unique=False
-    )
+    op.create_index("ix_video_progress_user_id", "video_progress", ["user_id"], unique=False)
+    op.create_index("ix_video_progress_lesson_id", "video_progress", ["lesson_id"], unique=False)
     op.create_index(
         "ix_video_progress_user_lesson_turn_mode",
         "video_progress",
@@ -80,9 +74,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(
-        "ix_video_progress_user_lesson_turn_mode", table_name="video_progress"
-    )
+    op.drop_index("ix_video_progress_user_lesson_turn_mode", table_name="video_progress")
     op.drop_index("ix_video_progress_lesson_id", table_name="video_progress")
     op.drop_index("ix_video_progress_user_id", table_name="video_progress")
     op.drop_table("video_progress")

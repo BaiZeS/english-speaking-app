@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001, RUF002
 """把 backend/data/video_courses 下的两课脚本 + data/ 里的视频导入线上管理端.
 
 用法（在仓库根目录）:
@@ -36,7 +37,7 @@ def request(
     if body is not None:
         req.add_header("Content-Type", content_type)
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+        with urllib.request.urlopen(req, timeout=120) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
@@ -75,9 +76,7 @@ def main() -> int:
 
     existing = {
         (row["book"], int(row["lesson_no"])): row
-        for row in request(args.base_url, "GET", "/admin/lessons", args.admin_token)[
-            "lessons"
-        ]
+        for row in request(args.base_url, "GET", "/admin/lessons", args.admin_token)["lessons"]
     }
 
     for script_path in scripts:

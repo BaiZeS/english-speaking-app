@@ -1,8 +1,8 @@
+# ruff: noqa: RUF001
 """v4.0 管理端 API 测试: 登录鉴权、CRUD、上传、对齐、发布、管理页与静态挂载。"""
 
 from __future__ import annotations
 
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +11,6 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1 import admin as admin_api
 from app.config import settings
 from app.main import app
 from app.models.db import VideoLesson, VideoProgress
@@ -86,9 +85,7 @@ async def test_admin_disabled_when_password_unset(client: AsyncClient) -> None:
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "ADMIN_UNAUTHORIZED"
 
-    r = await client.get(
-        "/api/v1/admin/lessons", headers={"X-Admin-Token": ""}
-    )
+    r = await client.get("/api/v1/admin/lessons", headers={"X-Admin-Token": ""})
     assert r.status_code == 401
 
     r = await client.post("/api/v1/admin/logout")
@@ -106,9 +103,7 @@ async def test_admin_login_cookie_session_token_and_logout(
     r = await client.post("/api/v1/admin/login", json={})
     assert r.status_code == 401
 
-    r = await client.post(
-        "/api/v1/admin/login", json={"password": admin_enabled}
-    )
+    r = await client.post("/api/v1/admin/login", json={"password": admin_enabled})
     assert r.status_code == 200
     assert r.json() == {"ok": True}
     set_cookie = r.headers.get("set-cookie", "")
@@ -132,13 +127,9 @@ async def test_admin_login_cookie_session_token_and_logout(
     async with AsyncClient(transport=transport, base_url="http://t") as bare:
         r = await bare.get("/api/v1/admin/lessons")
         assert r.status_code == 401
-        r = await bare.get(
-            "/api/v1/admin/lessons", headers={"X-Admin-Token": "nope"}
-        )
+        r = await bare.get("/api/v1/admin/lessons", headers={"X-Admin-Token": "nope"})
         assert r.status_code == 401
-        r = await bare.get(
-            "/api/v1/admin/lessons", headers={"X-Admin-Token": admin_enabled}
-        )
+        r = await bare.get("/api/v1/admin/lessons", headers={"X-Admin-Token": admin_enabled})
         assert r.status_code == 200
         r = await bare.get("/api/v1/admin/session", headers={"X-Admin-Token": admin_enabled})
         assert r.status_code == 200
@@ -160,9 +151,7 @@ async def test_admin_login_cookie_session_token_and_logout(
 async def test_admin_lesson_create_list_get_update_and_validation(
     client: AsyncClient, db: AsyncSession, admin_enabled: str, media_dirs: Path
 ) -> None:
-    r = await client.post(
-        "/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS
-    )
+    r = await client.post("/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS)
     assert r.status_code == 200, r.text
     created = r.json()
     lesson_id = created["id"]
@@ -178,9 +167,7 @@ async def test_admin_lesson_create_list_get_update_and_validation(
     assert created["turns"][0]["start_ms"] == 1000
 
     # 重复 book+lesson_no -> 409
-    r = await client.post(
-        "/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS
-    )
+    r = await client.post("/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS)
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "LESSON_EXISTS"
 
@@ -206,9 +193,7 @@ async def test_admin_lesson_create_list_get_update_and_validation(
     body_no_times = _lesson_body(
         lesson_no=2,
         title_en="No times",
-        turns=[
-            {"key": "t1", "role_key": "mr", "text_en": "Hello", "text_zh": "你好"}
-        ],
+        turns=[{"key": "t1", "role_key": "mr", "text_en": "Hello", "text_zh": "你好"}],
     )
     r = await client.post("/api/v1/admin/lessons", json=body_no_times, headers=HEADERS)
     assert r.status_code == 200
@@ -231,7 +216,11 @@ async def test_admin_lesson_create_list_get_update_and_validation(
     # PUT 校验: 未知角色 / 非法时间 / 重复 key / 非法 mask
     r = await client.put(
         f"/api/v1/admin/lessons/{lesson_id}",
-        json={"turns": [{"key": "t1", "role_key": "ghost", "text_en": "x", "start_ms": 0, "end_ms": 10}]},
+        json={
+            "turns": [
+                {"key": "t1", "role_key": "ghost", "text_en": "x", "start_ms": 0, "end_ms": 10}
+            ]
+        },
         headers=HEADERS,
     )
     assert r.status_code == 422
@@ -239,7 +228,11 @@ async def test_admin_lesson_create_list_get_update_and_validation(
 
     r = await client.put(
         f"/api/v1/admin/lessons/{lesson_id}",
-        json={"turns": [{"key": "t1", "role_key": "mr", "text_en": "x", "start_ms": 100, "end_ms": 100}]},
+        json={
+            "turns": [
+                {"key": "t1", "role_key": "mr", "text_en": "x", "start_ms": 100, "end_ms": 100}
+            ]
+        },
         headers=HEADERS,
     )
     assert r.status_code == 422
@@ -273,7 +266,14 @@ async def test_admin_lesson_create_list_get_update_and_validation(
 
     # 合法 PUT 替换 turns + mask
     new_turns = [
-        {"key": "t1", "role_key": "lady", "text_en": "Hello", "text_zh": "你好", "start_ms": 500, "end_ms": 900}
+        {
+            "key": "t1",
+            "role_key": "lady",
+            "text_en": "Hello",
+            "text_zh": "你好",
+            "start_ms": 500,
+            "end_ms": 900,
+        }
     ]
     r = await client.put(
         f"/api/v1/admin/lessons/{lesson_id}",
@@ -300,16 +300,12 @@ async def test_admin_lesson_create_list_get_update_and_validation(
 async def test_admin_upload_video_publish_unpublish_delete(
     client: AsyncClient, db: AsyncSession, admin_enabled: str, media_dirs: Path
 ) -> None:
-    r = await client.post(
-        "/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS
-    )
+    r = await client.post("/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS)
     assert r.status_code == 200
     lesson_id = r.json()["id"]
 
     # 发布校验: 没有 video_path -> 400 LESSON_INVALID
-    r = await client.post(
-        f"/api/v1/admin/lessons/{lesson_id}/publish", headers=HEADERS
-    )
+    r = await client.post(f"/api/v1/admin/lessons/{lesson_id}/publish", headers=HEADERS)
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "LESSON_INVALID"
 
@@ -370,18 +366,14 @@ async def test_admin_upload_video_publish_unpublish_delete(
     assert r.json()["error"]["code"] == "LESSON_INVALID"
 
     # 正课发布 -> published; 学习端可见
-    r = await client.post(
-        f"/api/v1/admin/lessons/{lesson_id}/publish", headers=HEADERS
-    )
+    r = await client.post(f"/api/v1/admin/lessons/{lesson_id}/publish", headers=HEADERS)
     assert r.status_code == 200
     assert r.json()["status"] == "published"
     r = await client.get("/api/v1/video/lessons?device_id=dev-pub")
     assert [x["id"] for x in r.json()["lessons"]] == [lesson_id]
 
     # 下架 -> draft; 学习端详情 404
-    r = await client.post(
-        f"/api/v1/admin/lessons/{lesson_id}/unpublish", headers=HEADERS
-    )
+    r = await client.post(f"/api/v1/admin/lessons/{lesson_id}/unpublish", headers=HEADERS)
     assert r.status_code == 200
     assert r.json()["status"] == "draft"
     r = await client.get(f"/api/v1/video/lessons/{lesson_id}?device_id=dev-pub")
@@ -410,9 +402,9 @@ async def test_admin_upload_video_publish_unpublish_delete(
     ).scalar_one() == 1  # 只剩 bad_id
     assert (
         await db.execute(
-            select(func.count()).select_from(VideoProgress).where(
-                VideoProgress.lesson_id == lesson_id
-            )
+            select(func.count())
+            .select_from(VideoProgress)
+            .where(VideoProgress.lesson_id == lesson_id)
         )
     ).scalar_one() == 0
     r = await client.delete(f"/api/v1/admin/lessons/{lesson_id}", headers=HEADERS)
@@ -425,13 +417,11 @@ async def test_admin_upload_video_publish_unpublish_delete(
 async def test_admin_align_video_required_and_failure_warning(
     client: AsyncClient, admin_enabled: str, media_dirs: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    r = await client.post(
-        "/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS
-    )
+    r = await client.post("/api/v1/admin/lessons", json=_lesson_body(), headers=HEADERS)
     lesson_id = r.json()["id"]
 
     # 无视频 -> 400 VIDEO_REQUIRED
-    r = await client.post("/api/v1/admin/lessons/{}/align".format(lesson_id), headers=HEADERS)
+    r = await client.post(f"/api/v1/admin/lessons/{lesson_id}/align", headers=HEADERS)
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "VIDEO_REQUIRED"
 
@@ -523,4 +513,3 @@ async def test_admin_page_and_static_served_from_configured_dir(
     # 路径穿越不外泄
     r = await client.get("/admin/static/../../index.html")
     assert r.status_code == 404
-

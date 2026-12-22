@@ -95,9 +95,7 @@ class VideoProgress(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
-    lesson_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("video_lessons.id"), index=True
-    )
+    lesson_id: Mapped[str] = mapped_column(String(36), ForeignKey("video_lessons.id"), index=True)
     #: 轮次 key (video_lessons.doc.turns[].key)
     turn_key: Mapped[str] = mapped_column(String(64), default="")
     #: follow | dialogue

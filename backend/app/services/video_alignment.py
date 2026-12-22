@@ -39,19 +39,19 @@ class VideoAlignmentError(RuntimeError):
 
 
 def pcm_duration_ms(pcm: bytes) -> int:
-    return int(round(len(pcm) / (SAMPLE_RATE * 2) * 1000))
+    return round(len(pcm) / (SAMPLE_RATE * 2) * 1000)
 
 
-def _to_samples(pcm: bytes) -> array:
+def _to_samples(pcm: bytes) -> array[int]:
     even = len(pcm) - (len(pcm) % 2)
-    samples = array("h")
+    samples: array[int] = array("h")
     samples.frombytes(pcm[:even])
     if sys.byteorder == "big":
         samples.byteswap()
     return samples
 
 
-def _rms_frames(samples: array, frame_samples: int) -> list[float]:
+def _rms_frames(samples: array[int], frame_samples: int) -> list[float]:
     frames: list[float] = []
     for i in range(0, len(samples), frame_samples):
         chunk = samples[i : i + frame_samples]
@@ -73,7 +73,7 @@ def detect_speech_segments(pcm: bytes, *, frame_ms: int = FRAME_MS) -> list[tupl
     rms = _rms_frames(samples, frame_samples)
     if not rms:
         return []
-    duration_ms = int(round(len(samples) * 1000 / SAMPLE_RATE))
+    duration_ms = round(len(samples) * 1000 / SAMPLE_RATE)
     ordered = sorted(rms)
     n = len(ordered)
     floor = ordered[int(0.1 * (n - 1))]
@@ -94,14 +94,14 @@ def detect_speech_segments(pcm: bytes, *, frame_ms: int = FRAME_MS) -> list[tupl
         runs.append([start, len(voiced) - 1])
     if not runs:
         return []
-    max_gap_frames = max(1, int(round(MIN_SILENCE_MS / frame_ms)))
+    max_gap_frames = max(1, round(MIN_SILENCE_MS / frame_ms))
     merged: list[list[int]] = [runs[0]]
     for s, e in runs[1:]:
         if s - merged[-1][1] - 1 <= max_gap_frames:
             merged[-1][1] = e
         else:
             merged.append([s, e])
-    min_frames = max(1, int(round(MIN_SPEECH_MS / frame_ms)))
+    min_frames = max(1, round(MIN_SPEECH_MS / frame_ms))
     segments: list[tuple[int, int]] = []
     for s, e in merged:
         if e - s + 1 < min_frames:
@@ -122,7 +122,7 @@ def _pearson(a: list[float], b: list[float]) -> float:
     num = 0.0
     da = 0.0
     db = 0.0
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=True):
         dx = x - mean_a
         dy = y - mean_b
         num += dx * dy
@@ -143,8 +143,8 @@ def detect_cycle_ms(pcm: bytes) -> int | None:
     n = len(env)
     if n < 20:
         return None
-    min_lag = max(4, int(round(n * 0.3)))
-    max_lag = int(round(n * 0.7))
+    min_lag = max(4, round(n * 0.3))
+    max_lag = round(n * 0.7)
     if max_lag <= min_lag:
         return None
     best_corr = -2.0
@@ -164,9 +164,7 @@ def detect_cycle_ms(pcm: bytes) -> int | None:
     return best_lag * CYCLE_ENV_MS
 
 
-def _trim_to_first_cycle(
-    segments: list[tuple[int, int]], cycle_ms: int
-) -> list[tuple[int, int]]:
+def _trim_to_first_cycle(segments: list[tuple[int, int]], cycle_ms: int) -> list[tuple[int, int]]:
     if not segments or cycle_ms <= 0:
         return list(segments)
     cycle_end = segments[0][0] + cycle_ms
@@ -194,15 +192,15 @@ def _split_by_weights(
         acc += d
 
     def start_at(c: float) -> int:
-        for (s, _e), (cs, ce) in zip(segments, cum):
+        for (s, _e), (cs, ce) in zip(segments, cum, strict=True):
             if ce > c:
-                return int(round(s + (c - cs)))
+                return round(s + (c - cs))
         return int(segments[-1][1])
 
     def end_at(c: float) -> int:
-        for (s, e), (cs, ce) in zip(segments, cum):
+        for (s, e), (cs, ce) in zip(segments, cum, strict=True):
             if ce >= c:
-                return int(round(s + min(c - cs, e - s)))
+                return round(s + min(c - cs, e - s))
         return int(segments[-1][1])
 
     bounds = [0.0]
@@ -233,10 +231,7 @@ def assign_segments_to_turns(
     if len(segments) == n:
         return [(int(s), int(e)) for s, e in segments]
     if len(segments) > n:
-        gaps = [
-            (segments[i + 1][0] - segments[i][1], i)
-            for i in range(len(segments) - 1)
-        ]
+        gaps = [(segments[i + 1][0] - segments[i][1], i) for i in range(len(segments) - 1)]
         split_after = sorted(
             idx for _, idx in sorted(gaps, key=lambda item: (-item[0], item[1]))[: n - 1]
         )
@@ -269,9 +264,7 @@ def text_similarity(recognized: str, reference: str) -> float:
     return 0.6 * f1 + 0.4 * sequence
 
 
-def _dp_align(
-    texts: list[str], turn_texts: list[str]
-) -> list[tuple[int, int]] | None:
+def _dp_align(texts: list[str], turn_texts: list[str]) -> list[tuple[int, int]] | None:
     """动态规划: 把有序语音段划分为 N 组 (可跳过段), 最大化与各轮台词的相似度。"""
     seg_count = len(texts)
     turn_count = len(turn_texts)
@@ -413,7 +406,7 @@ async def align_turns_in_pcm(
             chunk = pcm[s * BYTES_PER_MS : e * BYTES_PER_MS]
             try:
                 text = await transcriber(chunk)
-            except Exception as exc:  # noqa: BLE001 - 单段转写失败退化为无语义对齐
+            except Exception as exc:
                 logger.warning("video alignment transcribe failed: {}", exc)
                 text = None
             texts.append((text or "").strip())
@@ -478,7 +471,7 @@ def _auto_transcriber() -> Callable[[bytes], Awaitable[str | None]] | None:
                 provider.transcribe(chunk, language="en_us"),
                 timeout=settings.xunfei_iat_timeout_s,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("video alignment iat failed: {}", exc)
             return None
 

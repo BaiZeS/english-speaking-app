@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -45,16 +45,14 @@ def _is_authenticated(request: Request) -> bool:
     if not password:
         return False
     header = request.headers.get("X-Admin-Token")
-    if header is not None and hmac.compare_digest(
+    header_ok = header is not None and hmac.compare_digest(
         header.encode("utf-8"), password.encode("utf-8")
-    ):
-        return True
+    )
     cookie = request.cookies.get(COOKIE_NAME)
-    if cookie and hmac.compare_digest(
+    cookie_ok = cookie is not None and hmac.compare_digest(
         cookie.encode("utf-8"), _session_token(password).encode("utf-8")
-    ):
-        return True
-    return False
+    )
+    return header_ok or cookie_ok
 
 
 async def require_admin(request: Request) -> None:
@@ -71,9 +69,7 @@ async def admin_login(body: LoginBody, response: Response) -> dict[str, bool]:
     password = settings.admin_password
     if not password:
         raise AppError(503, "admin access is not configured", "ADMIN_DISABLED")
-    if not hmac.compare_digest(
-        (body.password or "").encode("utf-8"), password.encode("utf-8")
-    ):
+    if not hmac.compare_digest((body.password or "").encode("utf-8"), password.encode("utf-8")):
         raise AppError(401, "invalid admin password", "ADMIN_UNAUTHORIZED")
     response.set_cookie(
         key=COOKIE_NAME,
@@ -236,7 +232,7 @@ def _iso(dt: datetime | None) -> str:
     if dt is None:
         return ""
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.isoformat()
 
 
@@ -319,9 +315,7 @@ async def admin_create_lesson(
     if not book:
         raise _lesson_invalid("book must not be empty")
     existing = await db.execute(
-        select(VideoLesson).where(
-            VideoLesson.book == book, VideoLesson.lesson_no == body.lesson_no
-        )
+        select(VideoLesson).where(VideoLesson.book == book, VideoLesson.lesson_no == body.lesson_no)
     )
     if existing.scalar_one_or_none() is not None:
         raise AppError(409, f"lesson {book}-{body.lesson_no} already exists", "LESSON_EXISTS")
@@ -343,7 +337,9 @@ async def admin_create_lesson(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise AppError(409, f"lesson {book}-{body.lesson_no} already exists", "LESSON_EXISTS") from exc
+        raise AppError(
+            409, f"lesson {book}-{body.lesson_no} already exists", "LESSON_EXISTS"
+        ) from exc
     return _admin_detail(row, request)
 
 
@@ -443,7 +439,7 @@ async def admin_align_lesson(
             aligned_turns = await video_alignment.align_video_turns(video_file, turns)
         except video_alignment.VideoAlignmentError as exc:
             warning = str(exc) or "alignment failed"
-        except Exception as exc:  # noqa: BLE001 - 对齐始终 200, 失败保留原时间并给 warning
+        except Exception as exc:
             logger.exception("video alignment failed unexpectedly")
             warning = f"alignment failed: {exc}"
         else:
