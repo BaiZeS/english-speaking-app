@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — 自动切分修订（后端，不改 App 版本）
+
+- 自动切分（`POST /api/v1/admin/lessons/{id}/align`）主路径改用 faster-whisper tiny.en 词级时间戳 + 能量 VAD 贴合：准确识别标题卡、跳过重复播放/幻觉段、把每轮边界贴到实际语音；无模型/依赖时回退原来的 VAD + 讯飞 IAT。修复 Lesson 1 第二句等短句被并进大段口播的问题。
+- 生产镜像 `Dockerfile.prod` 固化 Whisper 模型到 `/app/.whisper-model`，新增 `libgomp1`、`HF_ENDPOINT` 构建参数；compose 透传 `HF_ENDPOINT`。新增配置 `WHISPER_MODEL_DIR`（默认空，镜像内已设）。
+- 118 生产已将 Lesson 1/3 恢复为 `backend/data/video_courses` 中逐轮核对的时间（此前被一次自动切分结果覆盖），并验证自动切分新算法输出在第二句等边界与核对值基本一致。
+- 后端新增 Whisper 对齐单测与假模型替身；全量测试与覆盖率保持 ≥85%。
+
 ## v4.0.0 — 2026-12-22 · 大改：主界面换成视频课，跟读 + 角色对话 + 分级提示
 
 **状态：已发版并部署 118 生产（versionCode 17；API 与视频/APK 托管在 `:5173`，管理页 `/admin` 同端口；OTA 下发 `EnglishAssistant-4.0.0.apk`）。**

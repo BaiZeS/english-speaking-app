@@ -49,6 +49,7 @@ _HERMETIC_TUNING_FIELDS = (
     "xunfei_iat_timeout_s",
     "admin_dir",
     "video_dir",
+    "whisper_model_dir",
 )
 _HERMETIC_DEFAULTS = {
     field: Settings.model_fields[field].default

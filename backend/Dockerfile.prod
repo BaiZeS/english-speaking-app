@@ -7,7 +7,8 @@
 FROM python:3.11-slim
 
 # 国内构建可传 APT_MIRROR=mirrors.cloud.tencent.com 加速 apt（默认官方源，海外开箱可用）。
-# curl 供 HEALTHCHECK 用（slim 基础镜像不带）；ffmpeg 供视频课自动对齐抽音轨用。
+# curl 供 HEALTHCHECK 用（slim 基础镜像不带）；ffmpeg 供视频课自动对齐抽音轨；
+# libgomp1 是 ctranslate2 / onnxruntime（faster-whisper）需要的 OpenMP 运行库。
 ARG APT_MIRROR=deb.debian.org
 RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
         find /etc/apt \( -name '*.sources' -o -name 'sources.list' \) -exec sed -i \
@@ -17,6 +18,7 @@ RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
     && apt-get update && apt-get install -y --no-install-recommends \
         curl \
         ffmpeg \
+        libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 # 构建期源可换（默认 pypi.org 保持海外机器开箱可用；国内机器 .env 填镜像站，
@@ -29,6 +31,14 @@ WORKDIR /app
 # 依赖先装（层缓存友好：锁文件不变则秒过）
 COPY requirements-docker.txt ./
 RUN pip install --no-cache-dir -r requirements-docker.txt
+
+# 视频自动切分用的本地 Whisper 模型（tiny.en，约 75MB，随镜像固化，运行时不再联网）。
+# 国内构建在 .env 传 HF_ENDPOINT=https://hf-mirror.com；默认官方 huggingface.co。
+ARG HF_ENDPOINT=https://huggingface.co
+ENV HF_ENDPOINT=${HF_ENDPOINT}
+ENV HF_HUB_DISABLE_XET=1
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', local_dir='/app/.whisper-model')"
+ENV WHISPER_MODEL_DIR=/app/.whisper-model
 
 # PYTHONPATH=/app 必须保留：不做 editable 安装，alembic console script 的
 # sys.path 不含 cwd，env.py 的 ``from app.config import settings`` 需要它。

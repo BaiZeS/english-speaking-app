@@ -192,9 +192,10 @@
 ## 5. 自动对齐（`app/services/video_alignment.py`）
 
 - 输入：视频绝对路径 + turns（含文本）。输出：每轮的 `start_ms`/`end_ms`（升序、不重叠，落在视频时长内）。
-- 允许先按“视频内重复一遍”取一个循环（可用视频时长/重复静音特征）；实现要能在无 ASR 凭据时也返回**尽力而为**的结果，管理页可人工修正。
-- 建议实现：ffmpeg 抽 16k 单声道 PCM（PCM 文件用临时目录）-> 能量 VAD -> 语音段分组；若配置了讯飞 IAT 可对各段转写后与 `text_en` 做相似度对齐（动态规划），否则按语音段/轮次数顺序分配；结果夹紧到视频时长，轮间留 80-150ms 间隙。
-- 生产镜像必须带 `ffmpeg`（Dockerfile.prod apt-get 安装）。
+- 主路径：ffmpeg 抽 16k 单声道 PCM -> 本地 **faster-whisper tiny.en**（`word_timestamps=True`，词级精确时间戳）转写整段 -> 过滤含 `lesson` 的标题卡播报 -> 按 `text_en` 与 Whisper 片段的文本相似度做动态规划分组（允许跳段并按时间空档扣分，优先选第一遍）-> 用能量 VAD（高阈值 0.35×高分位）把每轮起止贴合到实际语音，前后留 40/150ms 余量 -> 整体夹紧到视频时长并保证轮间 100ms 间隙。
+- 回退路径：模型不可用（目录不存在 / 未安装依赖）时退回能量 VAD + 可选讯飞 IAT 相似度 DP；再无凭据时按语音段/轮次数顺序分配。重复两遍的视频会裁掉第二遍。
+- 模型在镜像构建期固化到 `/app/.whisper-model`（约 75MB），运行时无需联网；`Dockerfile.prod` 必须带 `ffmpeg` 与 `libgomp1`，构建参数 `HF_ENDPOINT` 支持国内镜像（`.env` 填 `HF_ENDPOINT=https://hf-mirror.com`）。本地/测试通过 `WHISPER_MODEL_DIR` 指向模型目录，默认留空走回退。
+- 自动对齐始终是**尽力建议**：短句边界仍可能有 ±0.1–0.6s 误差，管理页保存前必须逐轮试看核对；种子脚本里的两课时间为逐轮核对值，不依赖自动对齐。
 
 ## 6. 内容侧产出（`backend/data/video_courses/`）
 
@@ -225,4 +226,3 @@
 - `android-dev`：`android/**`（含 `android/app/build.gradle.kts` versionCode/versionName、`CHANGELOG.md` 除外）。
 - `content-dev`：`backend/data/video_courses/**`、`data/clean/**`（不改其他目录）。
 - `lead`：设计文档、`CHANGELOG.md`、`README.md`、`docs/**`、构建、部署、验证、Git 提交推送。
-

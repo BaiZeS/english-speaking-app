@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from array import array
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -166,6 +167,92 @@ async def test_align_video_turns_extract_error_propagates(
     monkeypatch.setattr(va, "_extract_pcm", _no_ffmpeg)
     with pytest.raises(va.VideoAlignmentError, match="ffmpeg"):
         await va.align_video_turns(video, _turns("Hello"))
+
+
+class _FakeWhisperModel:
+    def __init__(self, segments: list[SimpleNamespace], *, fail: bool = False) -> None:
+        self.segments = segments
+        self.fail = fail
+        self.kwargs: dict[str, Any] = {}
+
+    def transcribe(self, _audio: Any, **kwargs: Any) -> tuple[list[SimpleNamespace], None]:
+        self.kwargs = kwargs
+        if self.fail:
+            raise RuntimeError("whisper boom")
+        return self.segments, None
+
+
+def _ws(start: float, end: float, text: str) -> SimpleNamespace:
+    return SimpleNamespace(start=start, end=end, text=text)
+
+
+def test_whisper_segments_filters_lessons_and_sorts(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _FakeWhisperModel(
+        [
+            _ws(2.0, 2.6, " Yes. "),
+            _ws(0.0, 1.0, "Lesson 1. Excuse me."),
+            _ws(1.0, 1.6, "Excuse me?"),
+            _ws(3.0, 3.0, "bad timestamps"),
+            _ws(4.0, 4.5, ""),
+        ]
+    )
+    monkeypatch.setattr(va, "_get_whisper_model", lambda: fake)
+    segments = va._whisper_segments(b"\x00\x00" * 10)
+    assert segments == [(1000, 1600, "Excuse me?"), (2000, 2600, "Yes.")]
+    assert fake.kwargs["word_timestamps"] is True
+    assert fake.kwargs["language"] == "en"
+
+
+def test_whisper_segments_transcribe_failure_returns_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _FakeWhisperModel([], fail=True)
+    monkeypatch.setattr(va, "_get_whisper_model", lambda: fake)
+    assert va._whisper_segments(b"\x00\x00" * 10) == []
+
+
+def test_get_whisper_model_returns_none_without_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(va.settings, "whisper_model_dir", "")
+    assert va._get_whisper_model() is None
+    monkeypatch.setattr(va.settings, "whisper_model_dir", str(tmp_path / "missing"))
+    assert va._get_whisper_model() is None
+
+
+async def test_align_prefers_whisper_and_snaps_to_vad(monkeypatch: pytest.MonkeyPatch) -> None:
+    pcm = _pcm(4000, [(500, 1500), (2500, 3300)])
+    fake = _FakeWhisperModel(
+        [
+            _ws(0.0, 0.8, "Lesson 1. Excuse me."),
+            _ws(0.45, 1.55, "Excuse me?"),
+            _ws(2.45, 3.35, "Yes sir"),
+        ]
+    )
+    monkeypatch.setattr(va, "_get_whisper_model", lambda: fake)
+
+    async def _transcriber(_chunk: bytes) -> str:
+        raise AssertionError("whisper path should not call IAT fallback")
+
+    result = await va.align_turns_in_pcm(
+        pcm, _turns("Excuse me", "Yes sir"), transcriber=_transcriber
+    )
+    assert [t["key"] for t in result] == ["t1", "t2"]
+    assert 440 <= result[0]["start_ms"] <= 520
+    assert 1560 <= result[0]["end_ms"] <= 1680
+    assert 2440 <= result[1]["start_ms"] <= 2520
+    assert 3360 <= result[1]["end_ms"] <= 3480
+    assert result[0]["end_ms"] <= result[1]["start_ms"]
+
+
+async def test_align_whisper_insufficient_segments_falls_back_to_vad(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pcm = _pcm(4000, [(500, 1500), (2500, 3300)])
+    monkeypatch.setattr(
+        va, "_get_whisper_model", lambda: _FakeWhisperModel([_ws(0.5, 1.5, "Excuse me")])
+    )
+    result = await va.align_turns_in_pcm(pcm, _turns("Excuse me", "Yes sir"))
+    assert len(result) == 2
+    assert result[0]["end_ms"] <= result[1]["start_ms"]
 
 
 def test_auto_transcriber_disabled_without_credentials() -> None:

@@ -7,6 +7,7 @@
 > `./static/video:/app/static/video` bind 挂载，镜像安装 `ffmpeg`；`.env` 已设 `APP_LATEST_VERSION=4.0.0`、
 > `APP_APK_URL=…/static/apk/EnglishAssistant-4.0.0.apk`、`APP_MIN_SUPPORTED_VERSION=3.0.0`（旧 3.0.0 包仍可调旧路由，非强更）。
 > 首版内容：新概念 1 Lesson 1（6 轮）与 Lesson 3（7 轮），种子脚本 `backend/scripts/seed_video_courses.py`。
+> **2026-12-23 自动切分修订**：`/admin` 的自动切分改用镜像内固化的 faster-whisper tiny.en（`/app/.whisper-model`）+ VAD 贴合；镜像构建参数 `HF_ENDPOINT`（118 的 `.env` 已设 `https://hf-mirror.com`），需 `libgomp1`；无模型时回退 VAD+IAT。生产已恢复两课逐轮核对时间，自动切分结果仍需人工试看后保存。
 > 下方 v2.x/v3.0 的拓扑、deploy 脚本、签名门禁、OTA 机制仍有效；涉及「现网版本/端口占用历史」等时间性描述以本注与 CHANGELOG 为准。
 > 需求/实现口径见 `docs/compose/spec/video-course-v4-requirements.md` 与 `video-course-v4-implementation.md`。
 

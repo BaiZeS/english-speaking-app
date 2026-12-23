@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     apk_dir: str = Field(default="static/apk")
     # 视频课源视频目录, 挂载到 /static/video; URL 形如 /static/video/{lesson_id}/source.mp4
     video_dir: str = Field(default="static/video")
+    # 视频课自动切分用的 faster-whisper 模型目录 (生产镜像内 /app/.whisper-model)。
+    # 目录为空/不存在或依赖未装时自动回退到 VAD + 讯飞 IAT 对齐。
+    whisper_model_dir: str = Field(default="")
 
     # ====== OpenAI / 阿里 (备选) ======
     openai_api_key: str = Field(default="")

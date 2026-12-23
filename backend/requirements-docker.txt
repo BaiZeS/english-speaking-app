@@ -113,3 +113,7 @@ websockets==16.1
     #   uvicorn
 win32-setctime==1.2.0 ; sys_platform == 'win32'
     # via loguru
+
+# v4.0 视频自动切分：本地 Whisper 对齐（Dockerfile.prod 构建模型）；未装/无模型时
+# 后端回退到能量 VAD + 讯飞 IAT。仅生产镜像需要，pytest 通过惰性导入与替身验证。
+faster-whisper==1.2.1
