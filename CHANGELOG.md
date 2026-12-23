@@ -5,7 +5,8 @@
 - 自动切分（`POST /api/v1/admin/lessons/{id}/align`）主路径改用 faster-whisper tiny.en 词级时间戳 + 能量 VAD 贴合：准确识别标题卡、跳过重复播放/幻觉段、把每轮边界贴到实际语音；无模型/依赖时回退原来的 VAD + 讯飞 IAT。修复 Lesson 1 第二句等短句被并进大段口播的问题。
 - 生产镜像 `Dockerfile.prod` 固化 Whisper 模型到 `/app/.whisper-model`，新增 `libgomp1`、`HF_ENDPOINT` 构建参数；compose 透传 `HF_ENDPOINT`。新增配置 `WHISPER_MODEL_DIR`（默认空，镜像内已设）。
 - 118 生产已将 Lesson 1/3 恢复为 `backend/data/video_courses` 中逐轮核对的时间（此前被一次自动切分结果覆盖），并验证自动切分新算法输出在第二句等边界与核对值基本一致。
-- 后端新增 Whisper 对齐单测与假模型替身；全量测试与覆盖率保持 ≥85%。
+- 修复 118 `backend/.env` 中 `VIDEO_DIR=static/video` 与 `APT_MIRROR=…` 粘连成一行的问题，并把两课视频重新上传到宿主 bind 目录 `backend/static/video/<lesson_id>/source.mp4`（此前视频落在容器可写层，重建容器后会 404）。
+- 后端新增 Whisper 对齐单测与假模型替身；全量 **325 tests / 覆盖率 87.23%**（Python 3.12 容器），ruff/format/mypy 全过；生产 `/admin` 自动切分实测 2.27s 返回，第二句为 8800–9590ms。
 
 ## v4.0.0 — 2026-12-22 · 大改：主界面换成视频课，跟读 + 角色对话 + 分级提示
 
@@ -38,7 +39,7 @@
 - 新增表（只增不改旧表）：`video_lessons`（doc JSON + video_path + status）与 `video_progress`（`(user_id, lesson_id, turn_key, mode)` 唯一，attempts/best_score/last_score/best_detail/hints_used）；迁移 `a4c9e2f7b613` 接在 v3.0 `e7a2c4f0b913` 后，SQLite/PG16 双向可逆。
 - 新增学习端 API：`GET /api/v1/video/lessons`、`GET /api/v1/video/lessons/{id}`、`POST .../turns/{key}/score`、`POST .../turns/{key}/hint`。评分严格走真实讯飞 ISE：`source != xunfei` / 未配凭据 / 调用失败一律 503 `SCORING_UNAVAILABLE`，不写进度、不返回占位假分（v3 旧对话链路不动）。
 - 静态面：`/static/video` 挂载 `backend/static/video`（按 Range 提供源视频，App 用 Media3 ClippingConfiguration 按轮起止播放）；Dockerfile.prod 安装 `ffmpeg`；compose 增加 `./static/video:/app/static/video` 挂载与 `ADMIN_PASSWORD` 透传。
-- Android：新增 Media3 `media3-ui` 依赖、VideoApi/DTO/Repository、VideoHome/VideoLesson/VideoPractice/VideoSummary 四类页面与 ViewModel、Hilt 注册；旧 chat 屏幕文件保留但导航不可达；`versionCode=17`、`versionName=4.0.0`；`settings.gradle.kts` 增加阿里云 Maven 镜像前置仓库。
+- Android：新增 Media3 `media3-ui` 依赖、VideoApi/DTO/Repository、VideoHome/VideoLesson/VideoPractice/VideoSummary 四类页面与 ViewModel、Hilt 注册；旧 chat 屏幕文件保留但导航不可达；`versionCode=17`、`versionName=4.0.0`；`settings.gradle.kts` 保持官方 `google()`/`mavenCentral()`（本机镜像仅本地注入，不入库）。
 - 验证基线：后端 **303 tests passed**（Python 3.12 容器；Python 3.10 本机的 5 个 `asyncio.wait_for` 测试差异不影响 3.11 目标）；Android **168 JVM tests / 0 failures**、ktlint 0、detekt 通过、`assembleDebug` 与签名 `assembleRelease` 成功；APK `versionCode=17/versionName=4.0.0`、证书 SHA-256 `d76d7f03…0ee5532`、非 debuggable。
 - 未做真机 UI 走查（本盒无设备）：视频遮罩、ExoPlayer 片段循环、录音与评分交互目前证据为源码/编译/JVM 单测与后端接口实测。
 

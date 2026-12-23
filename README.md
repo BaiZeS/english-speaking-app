@@ -14,7 +14,7 @@
 
 | 阶段 | 状态 |
 |---|---|
-| **v4.0.0 视频课改版（主界面换成视频课）** | ✅ **已发版并部署 118 生产**：管理页 `/admin`（上传视频/导入脚本/逐轮编辑/视频预览/字幕遮挡/自动切分/发布）；学习端首页 = 视频课列表，Lesson 1/3 两课（6+7 轮）、跟读 + 角色对话、两级提示、字幕遮罩、逐轮最好成绩与小结；新增 `video_lessons`/`video_progress`（迁移 `a4c9e2f7b613`）与 `/api/v1/video/*`、`/api/v1/admin/*`；后端 303 tests / Android 168 tests / ktlint 0 / detekt / 签名 release APK（versionCode 17）。⏳ 真机 UI 走查未做。 |
+| **v4.0.0 视频课改版（主界面换成视频课）** | ✅ **已发版并部署 118 生产**：管理页 `/admin`（上传视频/导入脚本/逐轮编辑/视频预览/字幕遮挡/自动切分/发布）；学习端首页 = 视频课列表，Lesson 1/3 两课（6+7 轮）、跟读 + 角色对话、两级提示、字幕遮罩、逐轮最好成绩与小结；新增 `video_lessons`/`video_progress`（迁移 `a4c9e2f7b613`）与 `/api/v1/video/*`、`/api/v1/admin/*`；自动切分 2026-12-23 改用本地 faster-whisper tiny.en + VAD；后端 325 tests（自动切分修订后）/ Android 168 tests / ktlint 0 / detekt / 签名 release APK（versionCode 17）。⏳ 真机 UI 走查未做。 |
 | 设计 | ✅ Spec 已定（见 `docs/superpowers/specs/2026-07-11-english-speaking-app-design.md`）|
 | Phase 1 基建 | ✅ 后端脚手架 + CI（backend-ci 全绿）|
 | Phase 2 L1 MVP（K12 + 新概念 1 跟读）| ✅ 后端 9 端点 + 真实讯飞 TTS/ISE 评分 + Android 客户端完成，APK 由 CI 构建（android-ci 全绿）；⏳ 真机联调 |
